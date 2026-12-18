@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Timestamp Cam">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Timestamp Camera</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="app">
+
+  <!-- CAMERA -->
+  <section id="view-camera" class="view active">
+    <header class="cam-top">
+      <button id="flashBtn" class="round" aria-label="Screen flash (front camera)">
+        <svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>
+      </button>
+      <div class="cam-center">
+        <div id="clock" class="mono clock">--/--/---- --:--:--</div>
+        <button id="gpsChip" class="chip"><span class="dot"></span><span id="gpsText">GPS…</span></button>
+      </div>
+      <div id="resLabel" class="res mono"></div>
+    </header>
+    <div id="viewfinder" class="viewfinder">
+      <video id="video" playsinline muted autoplay></video>
+      <div id="screenFlash"></div>
+      <div id="shutterFlash"></div>
+      <div id="camMsg" class="cam-msg hidden"></div>
+    </div>
+    <footer class="cam-controls">
+      <div class="side"></div>
+      <button id="shutter" class="shutter" aria-label="Take photo"><span></span></button>
+      <div class="side"><button id="flipBtn" class="round" aria-label="Switch camera">
+        <svg viewBox="0 0 24 24"><path d="M20 7H7a3 3 0 0 0-3 3v1M4 17h13a3 3 0 0 0 3-3v-1"/><path d="M17 4l3 3-3 3M7 14l-3 3 3 3"/></svg>
+      </button></div>
+    </footer>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="view-gallery" class="view">
+    <header class="navbar"><h1>Gallery</h1><span id="galleryCount" class="sub"></span></header>
+    <div id="grid" class="grid"></div>
+    <div id="emptyGallery" class="empty hidden">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>
+      <p>No photos yet</p><small>Photos you take appear here, newest first.</small>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view">
+    <header class="navbar"><h1>Settings</h1></header>
+    <div class="scroll">
+      <div id="installCard" class="card hidden">
+        <strong>Install this app</strong>
+        <p>Tap the Share button in Safari, then <b>Add to Home Screen</b>. Use only the installed app afterwards: it keeps its own separate photo storage.</p>
+      </div>
+      <div id="secureWarn" class="card warn hidden"><strong>Not secure (HTTPS required)</strong><p>Camera and GPS only work on https:// pages.</p></div>
+
+      <h2>Watermark preview</h2>
+      <div class="group"><div class="pad"><div id="wmPreview" class="preview"></div>
+        <p class="foot">Sample data only. Real photos use the real time and GPS.</p></div></div>
+
+      <h2>Watermark</h2>
+      <div class="group">
+        <label class="row"><span>Position</span>
+          <select data-set="wm.position">
+            <option value="topLeft">Top left</option><option value="topRight">Top right</option>
+            <option value="bottomLeft">Bottom left</option><option value="bottomRight">Bottom right</option>
+          </select></label>
+        <label class="row"><span>Style</span>
+          <select data-set="wm.style">
+            <option value="dark">Dark panel</option><option value="light">Light panel</option><option value="plain">Text only</option>
+          </select></label>
+        <label class="row col"><span>Text size</span><input type="range" min="0.6" max="1.8" step="0.1" data-set="wm.fontScale"></label>
+        <label class="row"><span>Date</span><input class="switch" type="checkbox" data-set="wm.date"></label>
+        <label class="row"><span>Time &amp; time zone</span><input class="switch" type="checkbox" data-set="wm.time"></label>
+        <label class="row"><span>Address</span><input class="switch" type="checkbox" data-set="wm.address"></label>
+        <label class="row"><span>GPS coordinates</span><input class="switch" type="checkbox" data-set="wm.gps"></label>
+        <label class="row"><span>GPS accuracy</span><input class="switch" type="checkbox" data-set="wm.accuracy"></label>
+      </div>
+
+      <h2>Capture</h2>
+      <div class="group">
+        <label class="row"><span>Resolution</span>
+          <select data-set="resolution"><option value="max">Maximum</option><option value="1080">1080p</option></select></label>
+        <label class="row"><span>Review before saving</span><input class="switch" type="checkbox" data-set="review"></label>
+        <label class="row"><span>Screen flash (front camera)</span><input class="switch" type="checkbox" data-set="screenFlash"></label>
+        <label class="row col"><span>Warn when accuracy is worse than <b id="thLabel">50</b> m</span>
+          <input type="range" min="10" max="200" step="10" data-set="poorThreshold"></label>
+        <label class="row"><span>Look up address online</span><input class="switch" type="checkbox" data-set="lookupAddress"></label>
+      </div>
+      <p class="foot">Address lookup sends the coordinates to OpenStreetMap (Nominatim) when you are online. Turn it off for fully private, offline use. Without it, the address shows as unavailable.</p>
+
+      <h2>Storage</h2>
+      <div class="group">
+        <div class="row"><span>Used</span><span id="storageUsed" class="muted">–</span></div>
+        <div class="row"><span>Persistent storage</span><span id="persistState" class="muted">–</span></div>
+        <button id="persistBtn" class="row link">Request persistent storage</button>
+        <button id="exportAllBtn" class="row link">Export all records (JSON)</button>
+        <button id="deleteAllBtn" class="row link danger">Delete all photos…</button>
+      </div>
+
+      <h2>About</h2>
+      <div class="group"><div class="pad"><p class="foot" style="margin:0">
+        Time comes from the device clock; GPS from the browser Geolocation API. Neither proves a photo is authentic or prevents manipulation. Addresses are approximate lookups, not measurements. Web apps cannot use the flash/torch, tap-to-focus, or the full native photo pipeline on iPhone, so image quality is below the built-in Camera app.
+      </p></div></div>
+      <p class="foot center">Timestamp Camera PWA <span id="ver"></span></p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-tab="camera" class="active"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Camera</span></button>
+  <button data-tab="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span>Gallery</span></button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span>Settings</span></button>
+</nav>
+
+<!-- REVIEW -->
+<div id="review" class="modal hidden">
+  <header class="navbar inline"><button id="reviewDiscard" class="text danger">Discard</button><h1>Review</h1><button id="reviewSave" class="text bold">Save</button></header>
+  <div class="seg-wrap"><div id="reviewSeg" class="seg"><button data-v="wm" class="on">Watermarked</button><button data-v="orig">Original</button></div></div>
+  <div class="imgwrap"><img id="reviewImg" alt="Preview"></div>
+  <div class="review-info"><div id="reviewTime" class="mono"></div><div id="reviewGps" class="muted"></div></div>
+</div>
+
+<!-- DETAIL -->
+<div id="detail" class="modal hidden">
+  <header class="navbar inline"><button id="detailClose" class="text">‹ Gallery</button><h1>Details</h1><button id="detailShare" class="text bold">Share</button></header>
+  <div class="scroll">
+    <div id="detailSegWrap" class="seg-wrap"><div id="detailSeg" class="seg"><button data-v="wm" class="on">Watermarked</button><button data-v="orig">Original</button></div></div>
+    <div class="imgwrap tall"><img id="detailImg" alt="Photo"></div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- ACTION SHEET -->
+<div id="sheet" class="sheet-backdrop hidden">
+  <div class="sheet">
+    <div class="sheet-head"><strong id="sheetTitle"></strong><p id="sheetMsg"></p></div>
+    <div id="sheetActions"></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<div id="busy" class="busy hidden"><div class="spinner"></div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
