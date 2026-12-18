@@ -71,7 +71,7 @@ function askSheet({ title, message, actions }) {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
-const canvasToBlob = (c, q = 0.95) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Could not encode image'))), 'image/jpeg', q));
+const canvasToBlob = (c, q = 0.95) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Không thể mã hóa ảnh'))), 'image/jpeg', q));
 const busy = (on) => $('busy').classList.toggle('hidden', !on);
 
 // ======================= Tabs =======================
@@ -91,14 +91,14 @@ function statusInfo(now = Date.now()) {
   const st = gps.status(now);
   const th = settings.poorThreshold;
   switch (st.state) {
-    case 'denied': return { st, text: 'Location off – tap for help', cls: 'red' };
-    case 'unavailable': return { st, text: 'GPS unavailable', cls: 'red' };
-    case 'acquiring': return { st, text: 'GPS acquiring…', cls: 'orange' };
-    case 'stale': return { st, text: 'GPS signal lost', cls: 'orange' };
+    case 'denied': return { st, text: 'Chưa cấp quyền vị trí – chạm để xem hướng dẫn', cls: 'red' };
+    case 'unavailable': return { st, text: 'GPS không khả dụng', cls: 'red' };
+    case 'acquiring': return { st, text: 'Đang tìm tín hiệu GPS…', cls: 'orange' };
+    case 'stale': return { st, text: 'Mất tín hiệu GPS', cls: 'orange' };
     default: {
       const a = Math.round(st.accuracy);
       const cls = st.accuracy <= 20 ? 'green' : st.accuracy <= th ? 'yellow' : 'red';
-      const age = st.age > 10000 ? ` · ${Math.round(st.age / 1000)}s ago` : '';
+      const age = st.age > 10000 ? ` · cách đây ${Math.round(st.age / 1000)} giây` : '';
       return { st, text: `GPS ±${a} m${age}`, cls };
     }
   }
@@ -106,11 +106,11 @@ function statusInfo(now = Date.now()) {
 const needsWarning = (st) => st.state !== 'ok' || st.accuracy > settings.poorThreshold;
 function warningText(st) {
   switch (st.state) {
-    case 'ok': return `GPS accuracy is only ±${Math.round(st.accuracy)} m, so the recorded position may be off by that much.`;
-    case 'acquiring': return 'GPS is still acquiring a fix. If you take the photo now, no location will be recorded.';
-    case 'stale': return 'The GPS signal was lost. If you take the photo now, no location will be recorded.';
-    case 'denied': return 'Location access is off. The photo will be saved with the time only; location will be marked as not recorded.';
-    default: return 'GPS is unavailable. Location will be marked as not recorded.';
+    case 'ok': return `Độ chính xác GPS hiện là ±${Math.round(st.accuracy)} m. Vị trí ghi nhận có thể sai lệch khoảng mức này.`;
+    case 'acquiring': return 'GPS vẫn đang xác định vị trí. Nếu chụp ngay, ảnh có thể không ghi nhận tọa độ.';
+    case 'stale': return 'Đã mất tín hiệu GPS. Nếu chụp ngay, ảnh sẽ không ghi nhận tọa độ.';
+    case 'denied': return 'Chưa cấp quyền vị trí. Ảnh chỉ lưu thời gian, không có thông tin GPS.';
+    default: return 'GPS không khả dụng. Ảnh sẽ không ghi nhận vị trí.';
   }
 }
 function updateStatus() {
@@ -128,14 +128,14 @@ $('gpsChip').addEventListener('click', async () => {
   const { st } = statusInfo();
   if (st.state === 'denied') {
     await askSheet({
-      title: 'Location is off',
-      message: 'Open the iPhone Settings app → Privacy & Security → Location Services → Safari Websites (or this app\'s own entry), choose "While Using", and turn Precise Location on. Then reopen this app.',
+      title: 'Chưa cấp quyền vị trí',
+      message: 'Mở Cài đặt iPhone → Quyền riêng tư & Bảo mật → Dịch vụ định vị → Trang web Safari (hoặc ứng dụng này), chọn Khi dùng ứng dụng và bật Vị trí chính xác. Sau đó mở lại ứng dụng.',
       actions: [{ label: 'OK', value: null, style: 'cancel' }],
     });
   } else if (st.state === 'ok') {
-    toast(`GPS ±${Math.round(st.accuracy)} m · fix ${Math.round(st.age / 1000)}s ago`);
+    toast(`GPS ±${Math.round(st.accuracy)} m · cập nhật ${Math.round(st.age / 1000)} giây trước`);
   } else {
-    toast(st.state === 'acquiring' ? 'Waiting for a GPS fix… go outside or near a window.' : 'No current GPS fix.');
+    toast(st.state === 'acquiring' ? 'Đang chờ GPS… hãy ra ngoài trời hoặc đứng gần cửa sổ.' : 'Chưa có tín hiệu GPS mới.');
   }
 });
 
@@ -145,7 +145,7 @@ const video = $('video');
 
 function showCamMsg(title, text, withRetry) {
   const m = $('camMsg');
-  m.innerHTML = `<b>${esc(title)}</b><div>${esc(text)}</div>` + (withRetry ? '<button class="btn" id="retryCam" style="flex:none;padding:10px 22px">Try again</button>' : '');
+  m.innerHTML = `<b>${esc(title)}</b><div>${esc(text)}</div>` + (withRetry ? '<button class="btn" id="retryCam" style="flex:none;padding:10px 22px">Thử lại</button>' : '');
   m.classList.remove('hidden');
   const r = $('retryCam'); if (r) r.onclick = startCamera;
 }
@@ -163,7 +163,7 @@ async function startCamera() {
   const token = startToken;
   hideCamMsg();
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    showCamMsg('Camera not available', 'This needs a secure (https://) page in Safari or the installed app.', false);
+    showCamMsg('Camera không khả dụng', 'Camera cần trang HTTPS. Hãy mở bằng Safari hoặc ứng dụng đã cài.', false);
     return;
   }
   const ladder = settings.resolution === 'max'
@@ -179,10 +179,10 @@ async function startCamera() {
   if (token !== startToken) { if (s) s.getTracks().forEach((t) => t.stop()); return; } // superseded
   if (!s) {
     const n = lastErr?.name;
-    if (n === 'NotAllowedError') showCamMsg('Camera access is off', 'Allow the camera when asked, or open iPhone Settings → Apps → Safari → Camera (and Settings → Privacy & Security → Camera) and allow it.', true);
-    else if (n === 'NotFoundError') showCamMsg('No camera found', 'This device has no available camera.', true);
-    else if (n === 'NotReadableError') showCamMsg('Camera is busy', 'Another app is using the camera. Close it and try again.', true);
-    else showCamMsg('Camera error', lastErr?.message || 'Unknown error.', true);
+    if (n === 'NotAllowedError') showCamMsg('Chưa cấp quyền camera', 'Khi được hỏi, hãy cho phép camera. Hoặc mở Cài đặt iPhone → Ứng dụng → Safari → Camera và cấp quyền truy cập.', true);
+    else if (n === 'NotFoundError') showCamMsg('Không tìm thấy camera', 'Thiết bị không có camera khả dụng.', true);
+    else if (n === 'NotReadableError') showCamMsg('Camera đang bận', 'Ứng dụng khác đang dùng camera. Hãy đóng ứng dụng đó rồi thử lại.', true);
+    else showCamMsg('Lỗi camera', lastErr?.message || 'Lỗi không xác định.', true);
     return;
   }
   stream = s;
@@ -207,7 +207,7 @@ $('flashBtn').addEventListener('click', () => {
   settings.screenFlash = !settings.screenFlash; saveSettings();
   document.querySelector('[data-set="screenFlash"]').checked = settings.screenFlash;
   updateFlashBtn();
-  toast(settings.screenFlash ? 'Screen flash on (front camera)' : 'Screen flash off');
+  toast(settings.screenFlash ? 'Đã bật đèn màn hình (camera trước)' : 'Đã tắt đèn màn hình');
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -222,8 +222,8 @@ $('shutter').addEventListener('click', async () => {
   const st = gps.status();
   if (needsWarning(st)) {
     const c = await askSheet({
-      title: 'GPS accuracy warning', message: warningText(st),
-      actions: [{ label: 'Take Photo Anyway', value: 'go' }, { label: 'Wait', value: null, style: 'cancel' }],
+      title: 'Cảnh báo độ chính xác GPS', message: warningText(st),
+      actions: [{ label: 'Vẫn chụp ảnh', value: 'go' }, { label: 'Chờ thêm', value: null, style: 'cancel' }],
     });
     if (c !== 'go') return;
   }
@@ -239,7 +239,7 @@ async function takePhoto() {
     const at = Date.now();
     const snap = gps.snapshot(at);
     const w = video.videoWidth, h = video.videoHeight;
-    if (!w || !h) throw new Error('The camera is not ready yet.');
+    if (!w || !h) throw new Error('Camera chưa sẵn sàng.');
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
     canvas.getContext('2d').drawImage(video, 0, 0, w, h);
@@ -281,7 +281,7 @@ async function takePhoto() {
   } catch (e) {
     busy(false);
     $('screenFlash').classList.remove('on');
-    toast('Capture failed: ' + (e.message || e), 4000);
+    toast('Chụp ảnh thất bại: ' + (e.message || e), 4000);
   } finally {
     capturing = false; $('shutter').disabled = false;
   }
@@ -301,7 +301,7 @@ function openReview() {
   reviewView = pending.watermarked ? 'wm' : 'orig';
   $('reviewSeg').classList.toggle('hidden', !pending.watermarked);
   $('reviewTime').textContent = fmtFull(r.capturedAt, r.utcOffsetMin);
-  $('reviewGps').textContent = r.location ? `GPS ${coordString(r.location)} · ${accuracyString(r.location)}` : 'Location not recorded';
+  $('reviewGps').textContent = r.location ? `GPS ${coordString(r.location)} · ${accuracyString(r.location)}` : 'Chưa ghi nhận vị trí';
   setReviewImg();
   $('review').classList.remove('hidden');
 }
@@ -319,10 +319,10 @@ async function savePending() {
   const p = pending; pending = null;
   try {
     await db.putPhoto(p.record, p.thumb, p.original, p.watermarked);
-    toast('Saved to Gallery');
+    toast('Đã lưu vào thư viện');
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
   } catch (e) {
-    toast('Could not save (storage full?): ' + (e.message || e), 5000);
+    toast('Không thể lưu ảnh (có thể bộ nhớ đã đầy): ' + (e.message || e), 5000);
   }
 }
 
@@ -332,8 +332,8 @@ async function renderGallery() {
   galleryUrls.forEach((u) => URL.revokeObjectURL(u)); galleryUrls = [];
   const grid = $('grid'); grid.innerHTML = '';
   let list = [];
-  try { list = await db.listRecords(); } catch (e) { toast('Could not read storage: ' + e.message, 4000); }
-  $('galleryCount').textContent = list.length ? `${list.length} photo${list.length > 1 ? 's' : ''}` : '';
+  try { list = await db.listRecords(); } catch (e) { toast('Không thể đọc dữ liệu: ' + e.message, 4000); }
+  $('galleryCount').textContent = list.length ? `${list.length} ảnh` : '';
   $('emptyGallery').classList.toggle('hidden', list.length > 0);
   grid.classList.toggle('hidden', list.length === 0);
   for (const r of list) {
@@ -343,7 +343,7 @@ async function renderGallery() {
     const u = URL.createObjectURL(r.thumb); galleryUrls.push(u);
     img.src = u; img.alt = fmtFull(r.capturedAt, r.utcOffsetMin);
     cell.appendChild(img);
-    if (!r.location) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'No GPS'; cell.appendChild(b); }
+    if (!r.location) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'Không có GPS'; cell.appendChild(b); }
     cell.addEventListener('click', () => openDetail(r.id));
     grid.appendChild(cell);
   }
@@ -355,7 +355,7 @@ async function openDetail(id) {
   const records = await db.listRecords();
   const rec = records.find((r) => r.id === id);
   const blobs = await db.getBlobs(id);
-  if (!rec || !blobs) { toast('Photo not found'); return; }
+  if (!rec || !blobs) { toast('Không tìm thấy ảnh'); return; }
   cur = { rec, blobs };
   curView = blobs.watermarked ? 'wm' : 'orig';
   $('detail').classList.remove('hidden');
@@ -370,50 +370,50 @@ function renderDetail() {
   document.querySelectorAll('#detailSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === curView));
 
   const row = (k, v) => `<div class="row"><span class="muted">${esc(k)}</span><span style="text-align:right">${esc(v)}</span></div>`;
-  let h = '<h2>Time (device clock)</h2><div class="group">'
-    + row('Date', fmtDate(r.capturedAt, r.utcOffsetMin))
-    + row('Time', fmtTimeTZ(r.capturedAt, r.utcOffsetMin))
-    + row('Time zone', r.timeZoneID || offsetLabel(r.utcOffsetMin))
-    + row('Camera', r.camera === 'front' ? 'Front' : 'Rear')
-    + row('Size', `${r.width}×${r.height}`) + '</div>';
+  let h = '<h2>Thời gian (theo đồng hồ thiết bị)</h2><div class="group">'
+    + row('Ngày', fmtDate(r.capturedAt, r.utcOffsetMin))
+    + row('Giờ', fmtTimeTZ(r.capturedAt, r.utcOffsetMin))
+    + row('Múi giờ', r.timeZoneID || offsetLabel(r.utcOffsetMin))
+    + row('Camera', r.camera === 'front' ? 'Trước' : 'Sau')
+    + row('Kích thước', `${r.width}×${r.height}`) + '</div>';
   if (r.location) {
     const l = r.location;
-    h += '<h2>GPS (measured)</h2><div class="group">'
-      + row('Coordinates', coordString(l)) + row('Accuracy', accuracyString(l))
-      + (l.altitude != null ? row('Altitude', `${l.altitude.toFixed(1)} m` + (l.altitudeAccuracy != null ? ` (±${Math.round(l.altitudeAccuracy)} m)` : '')) : '')
-      + row('GPS fix time', fmtTime(l.fixTimestamp, r.utcOffsetMin) + ` (${(l.fixAgeMs / 1000).toFixed(1)}s before capture)`) + '</div>';
-    h += '<h2>Address (online lookup, approximate)</h2><div class="group"><div class="pad">'
-      + (r.address ? esc(r.address.formatted) : '<span class="muted">Address unavailable</span>') + '</div></div>';
-    h += `<div class="detail-actions"><a class="btn" href="${appleMapsURL(l)}" target="_blank" rel="noopener">Apple Maps</a><button class="btn" id="copyGps">Copy GPS</button></div>`;
-    if (!r.address) h += '<div class="detail-actions"><button class="btn" id="lookupAddr">Look up address now</button></div>';
+    h += '<h2>GPS (đo từ thiết bị)</h2><div class="group">'
+      + row('Tọa độ', coordString(l)) + row('Độ chính xác', accuracyString(l))
+      + (l.altitude != null ? row('Độ cao', `${l.altitude.toFixed(1)} m` + (l.altitudeAccuracy != null ? ` (±${Math.round(l.altitudeAccuracy)} m)` : '')) : '')
+      + row('Thời điểm lấy GPS', fmtTime(l.fixTimestamp, r.utcOffsetMin) + ` (trước lúc chụp ${(l.fixAgeMs / 1000).toFixed(1)} giây)`) + '</div>';
+    h += '<h2>Địa chỉ (tra cứu trực tuyến, ước lượng)</h2><div class="group"><div class="pad">'
+      + (r.address ? esc(r.address.formatted) : '<span class="muted">Chưa tra cứu được địa chỉ</span>') + '</div></div>';
+    h += `<div class="detail-actions"><a class="btn" href="${appleMapsURL(l)}" target="_blank" rel="noopener">Mở Bản đồ</a><button class="btn" id="copyGps">Sao chép GPS</button></div>`;
+    if (!r.address) h += '<div class="detail-actions"><button class="btn" id="lookupAddr">Tra cứu địa chỉ ngay</button></div>';
   } else {
-    h += '<h2>GPS</h2><div class="group"><div class="pad" style="color:var(--orange)">Location was not recorded for this photo.</div></div>';
+    h += '<h2>GPS</h2><div class="group"><div class="pad" style="color:var(--orange)">Ảnh này chưa ghi nhận vị trí.</div></div>';
   }
-  h += '<div class="detail-actions"><button class="btn danger" id="delPhoto">Delete photo</button></div>';
-  h += '<p class="foot">Timestamp and GPS come from the device clock and browser location. They do not prove a photo is authentic and cannot prevent editing. The address is an approximate lookup, not a measurement.</p>';
+  h += '<div class="detail-actions"><button class="btn danger" id="delPhoto">Xóa ảnh</button></div>';
+  h += '<p class="foot">Thời gian và GPS lấy từ thiết bị. Địa chỉ là kết quả tra cứu ước lượng, không phải phép đo. Các thông tin này không chứng minh ảnh nguyên bản và không ngăn được chỉnh sửa.</p>';
   $('detailBody').innerHTML = h;
 
   const copy = $('copyGps');
   if (copy) copy.onclick = async () => {
     const text = coordString(r.location);
-    try { await navigator.clipboard.writeText(text); toast('Copied ' + text); } catch { prompt('Copy coordinates:', text); }
+    try { await navigator.clipboard.writeText(text); toast('Đã sao chép ' + text); } catch { prompt('Sao chép tọa độ:', text); }
   };
   const look = $('lookupAddr');
   if (look) look.onclick = async () => {
     busy(true);
-    const a = await reverseGeocode(r.location.latitude, r.location.longitude, 8000);
+    const a = await reverseGeocode(r.location.latitude, r.location.longitude, 12000);
     busy(false);
-    if (!a) { toast('Could not look up the address (offline?)'); return; }
+    if (!a) { toast('Chưa tra cứu được địa chỉ. Kiểm tra kết nối Internet rồi thử lại.'); return; }
     cur.rec = await db.updateRecord(r.id, { address: a });
-    toast('Address added to the record (not to the image)');
+    toast('Đã cập nhật địa chỉ vào thông tin ảnh. Muốn đóng dấu địa chỉ lên ảnh, hãy chụp lại.');
     renderDetail();
   };
   $('delPhoto').onclick = async () => {
     const c = await askSheet({
-      title: 'Delete this photo?', message: 'Removes the original, the watermarked copy and the record from this app. Copies you saved elsewhere are not affected.',
-      actions: [{ label: 'Delete', value: 'del', style: 'destructive' }, { label: 'Cancel', value: null, style: 'cancel' }],
+      title: 'Xóa ảnh này?', message: 'Ảnh gốc, ảnh có đóng dấu và thông tin liên quan sẽ bị xóa khỏi ứng dụng. Các bản sao đã lưu ở nơi khác không bị ảnh hưởng.',
+      actions: [{ label: 'Xóa', value: 'del', style: 'destructive' }, { label: 'Hủy', value: null, style: 'cancel' }],
     });
-    if (c === 'del') { await db.deletePhoto(r.id); closeDetail(); renderGallery(); toast('Deleted'); }
+    if (c === 'del') { await db.deletePhoto(r.id); closeDetail(); renderGallery(); toast('Đã xóa ảnh'); }
   };
 }
 document.querySelectorAll('#detailSeg button').forEach((b) => b.addEventListener('click', () => { curView = b.dataset.v; renderDetail(); }));
@@ -435,19 +435,19 @@ async function shareFiles(files) {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 15000);
   }
-  toast('Downloaded – look in the Files app');
+  toast('Đã tải xuống. Kiểm tra trong ứng dụng Tệp.');
 }
 $('detailShare').addEventListener('click', async () => {
   if (!cur) return;
   const { rec, blobs } = cur;
   const mk = (b, suffix) => new File([b], `${rec.baseName}_${suffix}.jpg`, { type: 'image/jpeg' });
   const json = new File([JSON.stringify(sidecar(rec), null, 2)], `${rec.baseName}_record.json`, { type: 'application/json' });
-  const actions = [{ label: 'Original photo', value: 'orig' }];
-  if (blobs.watermarked) actions.push({ label: 'Watermarked photo', value: 'wm' }, { label: 'Both photos', value: 'both' });
-  actions.push({ label: 'Record (JSON)', value: 'json' }, { label: 'Cancel', value: null, style: 'cancel' });
+  const actions = [{ label: 'Ảnh gốc', value: 'orig' }];
+  if (blobs.watermarked) actions.push({ label: 'Ảnh có đóng dấu', value: 'wm' }, { label: 'Cả hai ảnh', value: 'both' });
+  actions.push({ label: 'Thông tin ảnh (JSON)', value: 'json' }, { label: 'Hủy', value: null, style: 'cancel' });
   const c = await askSheet({
-    title: 'Share / Export',
-    message: 'Choose "Save Image" in the share sheet to put a photo in your Photos library. If asked, keep Location turned on under Options.',
+    title: 'Chia sẻ / Xuất ảnh',
+    message: 'Chọn Lưu hình ảnh trong bảng chia sẻ để lưu ảnh vào thư viện Ảnh. Nếu được hỏi, hãy bật Vị trí trong Tùy chọn.',
     actions,
   });
   if (!c) return;
@@ -469,7 +469,7 @@ async function renderSettingsPreview() {
   const rec = {
     capturedAt: now, utcOffsetMin: -new Date(now).getTimezoneOffset(),
     location: { latitude: 10.0, longitude: 106.0, accuracy: 3 },
-    address: { formatted: '123 Sample Street, Sample District, Sample City' },
+    address: { formatted: '123 Nguyễn Huệ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh' },
   };
   const out = renderWatermark(c, rec, settings.wm) || c;
   const box = $('wmPreview'); box.innerHTML = ''; box.appendChild(out);
@@ -478,15 +478,15 @@ async function refreshStorage() {
   try {
     const e = await navigator.storage.estimate();
     $('storageUsed').textContent = `${(e.usage / 1048576).toFixed(1)} MB`;
-  } catch { $('storageUsed').textContent = 'n/a'; }
+  } catch { $('storageUsed').textContent = 'Không rõ'; }
   try {
     const p = await navigator.storage.persisted();
-    $('persistState').textContent = p ? 'Granted' : 'Not granted';
-  } catch { $('persistState').textContent = 'n/a'; }
+    $('persistState').textContent = p ? 'Đã cấp quyền' : 'Chưa được cấp';
+  } catch { $('persistState').textContent = 'Không rõ'; }
 }
 $('persistBtn').addEventListener('click', async () => {
-  try { const ok = await navigator.storage.persist(); toast(ok ? 'Persistent storage granted' : 'iOS did not grant it – install to Home Screen first'); }
-  catch { toast('Not supported on this device'); }
+  try { const ok = await navigator.storage.persist(); toast(ok ? 'Đã bật lưu trữ lâu dài' : 'iOS chưa cấp quyền. Hãy cài ứng dụng vào màn hình chính trước.'); }
+  catch { toast('Thiết bị không hỗ trợ chức năng này'); }
   refreshStorage();
 });
 $('exportAllBtn').addEventListener('click', async () => {
@@ -497,10 +497,10 @@ $('exportAllBtn').addEventListener('click', async () => {
 });
 $('deleteAllBtn').addEventListener('click', async () => {
   const c = await askSheet({
-    title: 'Delete ALL photos?', message: 'This permanently removes every original, watermarked copy and record stored in this app.',
-    actions: [{ label: 'Delete everything', value: 'del', style: 'destructive' }, { label: 'Cancel', value: null, style: 'cancel' }],
+    title: 'Xóa TẤT CẢ ảnh?', message: 'Thao tác này xóa vĩnh viễn mọi ảnh gốc, ảnh có đóng dấu và thông tin lưu trong ứng dụng.',
+    actions: [{ label: 'Xóa tất cả', value: 'del', style: 'destructive' }, { label: 'Hủy', value: null, style: 'cancel' }],
   });
-  if (c === 'del') { await db.clearAll(); toast('All photos deleted'); refreshStorage(); }
+  if (c === 'del') { await db.clearAll(); toast('Đã xóa toàn bộ ảnh'); refreshStorage(); }
 });
 
 // ======================= Boot =======================
@@ -511,7 +511,7 @@ if (!window.navigator.standalone && /iphone|ipad|ipod/i.test(navigator.userAgent
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) toast('App updated – close and reopen it to use the new version', 5000); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) toast('Ứng dụng đã cập nhật. Hãy đóng rồi mở lại để dùng phiên bản mới.', 5000); });
 }
 gps.start();
 updateStatus();

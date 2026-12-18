@@ -1,7 +1,7 @@
 {
-  "name": "Timestamp Camera",
-  "short_name": "Timestamp Cam",
-  "description": "Camera that records date, time and GPS location on every photo.",
+  "name": "Máy ảnh đóng dấu thời gian",
+  "short_name": "Dấu ảnh GPS",
+  "description": "Ứng dụng chụp ảnh kèm ngày giờ, địa chỉ và tọa độ GPS.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

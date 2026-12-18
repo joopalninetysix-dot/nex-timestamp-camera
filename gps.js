@@ -14,7 +14,7 @@ export class GPS extends EventTarget {
     this.watchId = navigator.geolocation.watchPosition(
       (pos) => { this.latest = pos; this.error = null; this.dispatchEvent(new Event('update')); },
       (err) => { this.error = { code: err.code, message: err.message }; this.dispatchEvent(new Event('update')); },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 }
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 45000 }
     );
   }
 

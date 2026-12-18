@@ -1,6 +1,6 @@
 // Formatting, watermark rendering, reverse geocoding. No framework, no dependencies.
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '2.0.0';
 export const pad = (n, l = 2) => String(n).padStart(l, '0');
 
 export function offsetLabel(min) {
@@ -34,7 +34,7 @@ export function fileStamp(ts, off) {
   return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}_${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
 }
 export const coordString = (l) => `${l.latitude.toFixed(6)}, ${l.longitude.toFixed(6)}`;
-export const accuracyString = (l) => `±${Math.round(l.accuracy)} meters`;
+export const accuracyString = (l) => `±${Math.round(l.accuracy)} m`;
 export const appleMapsURL = (l) =>
   `https://maps.apple.com/?ll=${l.latitude},${l.longitude}&q=${encodeURIComponent('Photo location')}`;
 
@@ -48,29 +48,45 @@ export function sidecar(rec) {
       capturedAtLocal: fmtFull(r.capturedAt, r.utcOffsetMin),
       gpsFixTimeISO: r.location ? new Date(r.location.fixTimestamp).toISOString() : null,
     },
-    note: 'Time comes from the device clock and GPS from the browser Geolocation API. The address (if any) is an approximate online lookup, not a measurement. None of this proves authenticity or prevents manipulation.',
+    note: 'Thời gian lấy từ đồng hồ thiết bị; GPS lấy từ dịch vụ định vị của trình duyệt. Địa chỉ (nếu có) là kết quả tra cứu trực tuyến ước lượng, không phải phép đo. Các dữ liệu này không chứng minh ảnh nguyên bản và không ngăn được chỉnh sửa.',
   };
 }
 
 // ---------- Reverse geocoding (OpenStreetMap Nominatim, needs internet) ----------
-export async function reverseGeocode(lat, lon, timeoutMs = 4000) {
+let lastNominatimRequestAt = 0;
+export async function reverseGeocode(lat, lon, timeoutMs = 12000) {
   if (!navigator.onLine) return null;
+  // Respect the public Nominatim service limit: at most one request per second.
+  const wait = Math.max(0, 1100 - (Date.now() - lastNominatimRequestAt));
+  if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+  lastNominatimRequestAt = Date.now();
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=${encodeURIComponent(navigator.language || 'en')}`;
-    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    // Ask Nominatim for Vietnamese labels and street/building-level detail.
+    const params = new URLSearchParams({
+      format: 'jsonv2', lat: String(lat), lon: String(lon), zoom: '18',
+      addressdetails: '1', 'accept-language': 'vi',
+    });
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, {
+      signal: ctrl.signal, headers: { Accept: 'application/json' }, cache: 'no-store',
+    });
     if (!r.ok) return null;
     const j = await r.json();
-    if (!j.display_name) return null;
     const a = j.address || {};
+    const street = [a.house_number, a.road || a.pedestrian || a.residential || a.footway || a.path]
+      .filter(Boolean).join(' ');
+    const ward = a.quarter || a.neighbourhood || a.suburb || a.village || a.hamlet || a.city_block || null;
+    const district = a.city_district || a.district || a.county || a.municipality || null;
+    const city = a.city || a.town || a.state || null;
+    const parts = [...new Set([street, ward, district, city, a.country].filter(Boolean))];
+    const formatted = parts.join(', ') || j.display_name || '';
+    if (!formatted) return null;
     return {
-      formatted: j.display_name,
-      street: [a.house_number, a.road].filter(Boolean).join(' ') || null,
-      district: a.suburb || a.city_district || a.quarter || a.county || null,
-      city: a.city || a.town || a.village || a.state || null,
+      formatted, street: street || null, ward, district, city,
       country: a.country || null,
-      source: 'OpenStreetMap Nominatim (approximate)',
+      postcode: a.postcode || null,
+      source: 'OpenStreetMap Nominatim (địa chỉ ước lượng)',
     };
   } catch { return null; } finally { clearTimeout(t); }
 }
@@ -79,11 +95,14 @@ export async function reverseGeocode(lat, lon, timeoutMs = 4000) {
 export function watermarkLines(record, s) {
   const out = [];
   const loc = record.location;
-  if (s.date) out.push(`DATE: ${fmtDate(record.capturedAt, record.utcOffsetMin)}`);
-  if (s.time) out.push(`TIME: ${fmtTimeTZ(record.capturedAt, record.utcOffsetMin)}`);
-  if (s.address) out.push(`LOCATION: ${record.address ? record.address.formatted : (loc ? 'Address unavailable' : 'Not recorded')}`);
-  if (s.gps) out.push(`GPS: ${loc ? coordString(loc) : 'Not recorded'}`);
-  if (s.accuracy) out.push(`ACCURACY: ${loc ? accuracyString(loc) : 'Not recorded'}`);
+  if (s.date) out.push(`NGÀY: ${fmtDate(record.capturedAt, record.utcOffsetMin)}`);
+  if (s.time) out.push(`GIỜ: ${fmtTimeTZ(record.capturedAt, record.utcOffsetMin)}`);
+  if (s.address) {
+    const address = record.address?.formatted || (loc ? 'Chưa tra cứu được địa chỉ' : 'Chưa ghi nhận vị trí');
+    out.push(`ĐỊA CHỈ: ${address}`);
+  }
+  if (s.gps) out.push(`GPS: ${loc ? coordString(loc) : 'Chưa ghi nhận'}`);
+  if (s.accuracy) out.push(`ĐỘ CHÍNH XÁC: ${loc ? accuracyString(loc).replace('meters', 'm') : 'Không có dữ liệu'}`);
   return out;
 }
 

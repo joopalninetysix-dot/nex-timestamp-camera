@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Timestamp Cam">
+<meta name="apple-mobile-web-app-title" content="Dấu ảnh GPS">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>Timestamp Camera</title>
+<title>Máy ảnh đóng dấu thời gian</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
   <!-- CAMERA -->
   <section id="view-camera" class="view active">
     <header class="cam-top">
-      <button id="flashBtn" class="round" aria-label="Screen flash (front camera)">
+      <button id="flashBtn" class="round" aria-label="Đèn sáng màn hình (camera trước)">
         <svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>
       </button>
       <div class="cam-center">
@@ -37,8 +37,8 @@
     </div>
     <footer class="cam-controls">
       <div class="side"></div>
-      <button id="shutter" class="shutter" aria-label="Take photo"><span></span></button>
-      <div class="side"><button id="flipBtn" class="round" aria-label="Switch camera">
+      <button id="shutter" class="shutter" aria-label="Chụp ảnh"><span></span></button>
+      <div class="side"><button id="flipBtn" class="round" aria-label="Đổi camera">
         <svg viewBox="0 0 24 24"><path d="M20 7H7a3 3 0 0 0-3 3v1M4 17h13a3 3 0 0 0 3-3v-1"/><path d="M17 4l3 3-3 3M7 14l-3 3 3 3"/></svg>
       </button></div>
     </footer>
@@ -46,71 +46,71 @@
 
   <!-- GALLERY -->
   <section id="view-gallery" class="view">
-    <header class="navbar"><h1>Gallery</h1><span id="galleryCount" class="sub"></span></header>
+    <header class="navbar"><h1>Thư viện</h1><span id="galleryCount" class="sub"></span></header>
     <div id="grid" class="grid"></div>
     <div id="emptyGallery" class="empty hidden">
       <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>
-      <p>No photos yet</p><small>Photos you take appear here, newest first.</small>
+      <p>Chưa có ảnh</p><small>Ảnh mày chụp sẽ xuất hiện ở đây, ảnh mới nhất nằm trước.</small>
     </div>
   </section>
 
   <!-- SETTINGS -->
   <section id="view-settings" class="view">
-    <header class="navbar"><h1>Settings</h1></header>
+    <header class="navbar"><h1>Cài đặt</h1></header>
     <div class="scroll">
       <div id="installCard" class="card hidden">
-        <strong>Install this app</strong>
-        <p>Tap the Share button in Safari, then <b>Add to Home Screen</b>. Use only the installed app afterwards: it keeps its own separate photo storage.</p>
+        <strong>Cài ứng dụng</strong>
+        <p>Nhấn nút Chia sẻ trong Safari, chọn <b>Thêm vào màn hình chính</b>. Sau khi cài, hãy mở ứng dụng từ biểu tượng này để sử dụng kho ảnh riêng.</p>
       </div>
-      <div id="secureWarn" class="card warn hidden"><strong>Not secure (HTTPS required)</strong><p>Camera and GPS only work on https:// pages.</p></div>
+      <div id="secureWarn" class="card warn hidden"><strong>Kết nối chưa an toàn (cần HTTPS)</strong><p>Camera và GPS chỉ hoạt động trên trang có https://.</p></div>
 
-      <h2>Watermark preview</h2>
+      <h2>Xem trước dấu ảnh</h2>
       <div class="group"><div class="pad"><div id="wmPreview" class="preview"></div>
-        <p class="foot">Sample data only. Real photos use the real time and GPS.</p></div></div>
+        <p class="foot">Chỉ là dữ liệu minh họa. Ảnh thật sẽ dùng thời gian và GPS thực tế.</p></div></div>
 
-      <h2>Watermark</h2>
+      <h2>Thông tin đóng dấu</h2>
       <div class="group">
-        <label class="row"><span>Position</span>
+        <label class="row"><span>Vị trí hiển thị</span>
           <select data-set="wm.position">
-            <option value="topLeft">Top left</option><option value="topRight">Top right</option>
-            <option value="bottomLeft">Bottom left</option><option value="bottomRight">Bottom right</option>
+            <option value="topLeft">Trên bên trái</option><option value="topRight">Trên bên phải</option>
+            <option value="bottomLeft">Dưới bên trái</option><option value="bottomRight">Dưới bên phải</option>
           </select></label>
-        <label class="row"><span>Style</span>
+        <label class="row"><span>Kiểu nền</span>
           <select data-set="wm.style">
-            <option value="dark">Dark panel</option><option value="light">Light panel</option><option value="plain">Text only</option>
+            <option value="dark">Nền tối</option><option value="light">Nền sáng</option><option value="plain">Chỉ chữ</option>
           </select></label>
-        <label class="row col"><span>Text size</span><input type="range" min="0.6" max="1.8" step="0.1" data-set="wm.fontScale"></label>
-        <label class="row"><span>Date</span><input class="switch" type="checkbox" data-set="wm.date"></label>
-        <label class="row"><span>Time &amp; time zone</span><input class="switch" type="checkbox" data-set="wm.time"></label>
-        <label class="row"><span>Address</span><input class="switch" type="checkbox" data-set="wm.address"></label>
-        <label class="row"><span>GPS coordinates</span><input class="switch" type="checkbox" data-set="wm.gps"></label>
-        <label class="row"><span>GPS accuracy</span><input class="switch" type="checkbox" data-set="wm.accuracy"></label>
+        <label class="row col"><span>Cỡ chữ</span><input type="range" min="0.6" max="1.8" step="0.1" data-set="wm.fontScale"></label>
+        <label class="row"><span>Ngày</span><input class="switch" type="checkbox" data-set="wm.date"></label>
+        <label class="row"><span>Giờ và múi giờ</span><input class="switch" type="checkbox" data-set="wm.time"></label>
+        <label class="row"><span>Địa chỉ</span><input class="switch" type="checkbox" data-set="wm.address"></label>
+        <label class="row"><span>Tọa độ GPS</span><input class="switch" type="checkbox" data-set="wm.gps"></label>
+        <label class="row"><span>Độ chính xác GPS</span><input class="switch" type="checkbox" data-set="wm.accuracy"></label>
       </div>
 
-      <h2>Capture</h2>
+      <h2>Chụp ảnh</h2>
       <div class="group">
-        <label class="row"><span>Resolution</span>
-          <select data-set="resolution"><option value="max">Maximum</option><option value="1080">1080p</option></select></label>
-        <label class="row"><span>Review before saving</span><input class="switch" type="checkbox" data-set="review"></label>
-        <label class="row"><span>Screen flash (front camera)</span><input class="switch" type="checkbox" data-set="screenFlash"></label>
-        <label class="row col"><span>Warn when accuracy is worse than <b id="thLabel">50</b> m</span>
+        <label class="row"><span>Độ phân giải</span>
+          <select data-set="resolution"><option value="max">Cao nhất</option><option value="1080">1080p</option></select></label>
+        <label class="row"><span>Xem lại trước khi lưu</span><input class="switch" type="checkbox" data-set="review"></label>
+        <label class="row"><span>Đèn sáng màn hình (camera trước)</span><input class="switch" type="checkbox" data-set="screenFlash"></label>
+        <label class="row col"><span>Cảnh báo khi sai số GPS lớn hơn <b id="thLabel">50</b> m</span>
           <input type="range" min="10" max="200" step="10" data-set="poorThreshold"></label>
-        <label class="row"><span>Look up address online</span><input class="switch" type="checkbox" data-set="lookupAddress"></label>
+        <label class="row"><span>Tra cứu địa chỉ qua mạng</span><input class="switch" type="checkbox" data-set="lookupAddress"></label>
       </div>
-      <p class="foot">Address lookup sends the coordinates to OpenStreetMap (Nominatim) when you are online. Turn it off for fully private, offline use. Without it, the address shows as unavailable.</p>
+      <p class="foot">Khi bật, tọa độ sẽ được gửi đến OpenStreetMap để tra cứu địa chỉ. Tắt mục này nếu muốn dùng hoàn toàn ngoại tuyến và riêng tư. Không có Internet thì tên đường có thể không hiển thị.</p>
 
-      <h2>Storage</h2>
+      <h2>Lưu trữ</h2>
       <div class="group">
-        <div class="row"><span>Used</span><span id="storageUsed" class="muted">–</span></div>
-        <div class="row"><span>Persistent storage</span><span id="persistState" class="muted">–</span></div>
-        <button id="persistBtn" class="row link">Request persistent storage</button>
-        <button id="exportAllBtn" class="row link">Export all records (JSON)</button>
-        <button id="deleteAllBtn" class="row link danger">Delete all photos…</button>
+        <div class="row"><span>Đã sử dụng</span><span id="storageUsed" class="muted">–</span></div>
+        <div class="row"><span>Lưu trữ lâu dài</span><span id="persistState" class="muted">–</span></div>
+        <button id="persistBtn" class="row link">Yêu cầu giữ dữ liệu lâu dài</button>
+        <button id="exportAllBtn" class="row link">Xuất toàn bộ dữ liệu (JSON)</button>
+        <button id="deleteAllBtn" class="row link danger">Xóa toàn bộ ảnh…</button>
       </div>
 
-      <h2>About</h2>
+      <h2>Giới thiệu</h2>
       <div class="group"><div class="pad"><p class="foot" style="margin:0">
-        Time comes from the device clock; GPS from the browser Geolocation API. Neither proves a photo is authentic or prevents manipulation. Addresses are approximate lookups, not measurements. Web apps cannot use the flash/torch, tap-to-focus, or the full native photo pipeline on iPhone, so image quality is below the built-in Camera app.
+        Thời gian lấy từ đồng hồ thiết bị; GPS lấy từ dịch vụ định vị của trình duyệt. Các dữ liệu này không chứng minh ảnh là nguyên bản và không ngăn được chỉnh sửa. Địa chỉ là kết quả tra cứu ước lượng từ OpenStreetMap, không phải phép đo. Ứng dụng web trên iPhone không truy cập đầy đủ đèn flash, chạm lấy nét và xử lý ảnh gốc như ứng dụng Camera mặc định. Dữ liệu bản đồ: © OpenStreetMap contributors.
       </p></div></div>
       <p class="foot center">Timestamp Camera PWA <span id="ver"></span></p>
     </div>
@@ -118,25 +118,25 @@
 </main>
 
 <nav class="tabbar">
-  <button data-tab="camera" class="active"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Camera</span></button>
-  <button data-tab="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span>Gallery</span></button>
-  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span>Settings</span></button>
+  <button data-tab="camera" class="active"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Máy ảnh</span></button>
+  <button data-tab="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span>Thư viện</span></button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span>Cài đặt</span></button>
 </nav>
 
 <!-- REVIEW -->
 <div id="review" class="modal hidden">
-  <header class="navbar inline"><button id="reviewDiscard" class="text danger">Discard</button><h1>Review</h1><button id="reviewSave" class="text bold">Save</button></header>
-  <div class="seg-wrap"><div id="reviewSeg" class="seg"><button data-v="wm" class="on">Watermarked</button><button data-v="orig">Original</button></div></div>
-  <div class="imgwrap"><img id="reviewImg" alt="Preview"></div>
+  <header class="navbar inline"><button id="reviewDiscard" class="text danger">Bỏ ảnh</button><h1>Xem lại ảnh</h1><button id="reviewSave" class="text bold">Lưu ảnh</button></header>
+  <div class="seg-wrap"><div id="reviewSeg" class="seg"><button data-v="wm" class="on">Có đóng dấu</button><button data-v="orig">Ảnh gốc</button></div></div>
+  <div class="imgwrap"><img id="reviewImg" alt="Ảnh xem trước"></div>
   <div class="review-info"><div id="reviewTime" class="mono"></div><div id="reviewGps" class="muted"></div></div>
 </div>
 
 <!-- DETAIL -->
 <div id="detail" class="modal hidden">
-  <header class="navbar inline"><button id="detailClose" class="text">‹ Gallery</button><h1>Details</h1><button id="detailShare" class="text bold">Share</button></header>
+  <header class="navbar inline"><button id="detailClose" class="text">‹ Thư viện</button><h1>Chi tiết ảnh</h1><button id="detailShare" class="text bold">Chia sẻ</button></header>
   <div class="scroll">
-    <div id="detailSegWrap" class="seg-wrap"><div id="detailSeg" class="seg"><button data-v="wm" class="on">Watermarked</button><button data-v="orig">Original</button></div></div>
-    <div class="imgwrap tall"><img id="detailImg" alt="Photo"></div>
+    <div id="detailSegWrap" class="seg-wrap"><div id="detailSeg" class="seg"><button data-v="wm" class="on">Có đóng dấu</button><button data-v="orig">Ảnh gốc</button></div></div>
+    <div class="imgwrap tall"><img id="detailImg" alt="Ảnh"></div>
     <div id="detailBody"></div>
   </div>
 </div>

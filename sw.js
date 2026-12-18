@@ -1,5 +1,5 @@
 // Offline app shell. BUMP `CACHE` EVERY TIME YOU CHANGE ANY FILE so phones pick up the update.
-const CACHE = 'tscam-v1.0.0';
+const CACHE = 'tscam-v2.0.0';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './core.js', './exif.js', './db.js', './gps.js',
   './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png',
