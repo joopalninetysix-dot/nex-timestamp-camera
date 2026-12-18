@@ -384,7 +384,7 @@ function renderDetail() {
       + row('Thời điểm lấy GPS', fmtTime(l.fixTimestamp, r.utcOffsetMin) + ` (trước lúc chụp ${(l.fixAgeMs / 1000).toFixed(1)} giây)`) + '</div>';
     h += '<h2>Địa chỉ (tra cứu trực tuyến, ước lượng)</h2><div class="group"><div class="pad">'
       + (r.address ? esc(r.address.formatted) : '<span class="muted">Chưa tra cứu được địa chỉ</span>') + '</div></div>';
-    h += `<div class="detail-actions"><a class="btn" href="${appleMapsURL(l)}" target="_blank" rel="noopener">Mở Bản đồ</a><button class="btn" id="copyGps">Sao chép GPS</button></div>`;
+    h += `<div class="detail-actions"><a class="btn" href="${appleMapsURL(l)}" target="_blank" rel="noopener">Mở Bản đồ</a><button class="btn" id="copyGps">Sao chép tọa độ GPS</button></div>`;
     if (!r.address) h += '<div class="detail-actions"><button class="btn" id="lookupAddr">Tra cứu địa chỉ ngay</button></div>';
   } else {
     h += '<h2>GPS</h2><div class="group"><div class="pad" style="color:var(--orange)">Ảnh này chưa ghi nhận vị trí.</div></div>';

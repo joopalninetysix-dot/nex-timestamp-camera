@@ -1,6 +1,6 @@
 // Formatting, watermark rendering, reverse geocoding. No framework, no dependencies.
 
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.1.0';
 export const pad = (n, l = 2) => String(n).padStart(l, '0');
 
 export function offsetLabel(min) {
@@ -52,43 +52,130 @@ export function sidecar(rec) {
   };
 }
 
-// ---------- Reverse geocoding (OpenStreetMap Nominatim, needs internet) ----------
+// ---------- Reverse geocoding (multi-provider, browser-side) ----------
+// Photon is tried first for street-level OSM data. Nominatim is a fallback.
 let lastNominatimRequestAt = 0;
-export async function reverseGeocode(lat, lon, timeoutMs = 12000) {
-  if (!navigator.onLine) return null;
-  // Respect the public Nominatim service limit: at most one request per second.
-  const wait = Math.max(0, 1100 - (Date.now() - lastNominatimRequestAt));
-  if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
-  lastNominatimRequestAt = Date.now();
+// BigDataCloud is a final fallback for locality/city-level information.
+async function fetchJSON(url, timeoutMs) {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    // Ask Nominatim for Vietnamese labels and street/building-level detail.
+    const response = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { Accept: 'application/json' },
+      cache: 'no-store',
+      mode: 'cors',
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function uniqueParts(parts) {
+  const seen = new Set();
+  return parts.map(v => typeof v === 'string' ? v.trim() : '')
+    .filter(v => v && !seen.has(v.toLocaleLowerCase('vi')) && seen.add(v.toLocaleLowerCase('vi')));
+}
+
+function addressFromPhoton(json) {
+  const p = json?.features?.[0]?.properties;
+  if (!p) return null;
+  const streetName = p.street || p.pedestrian || p.name || null;
+  const street = [p.housenumber, streetName].filter(Boolean).join(' ') || null;
+  const ward = p.suburb || p.neighbourhood || p.quarter || p.locality || null;
+  const district = p.district || p.county || null;
+  const city = p.city || p.town || p.village || null;
+  const state = p.state || null;
+  const parts = uniqueParts([street, ward, district, city, state, p.country]);
+  if (!parts.length) return null;
+  return {
+    formatted: parts.join(', '), street, ward, district, city: city || state,
+    country: p.country || null, postcode: p.postcode || null,
+    source: 'Photon / OpenStreetMap (địa chỉ ước lượng)',
+  };
+}
+
+function addressFromNominatim(json) {
+  const a = json?.address || {};
+  const road = a.road || a.pedestrian || a.residential || a.footway || a.path || a.cycleway || null;
+  const street = [a.house_number, road].filter(Boolean).join(' ') || null;
+  const ward = a.quarter || a.neighbourhood || a.suburb || a.village || a.hamlet || a.city_block || null;
+  const district = a.city_district || a.district || a.county || a.municipality || null;
+  const city = a.city || a.town || a.state || null;
+  const parts = uniqueParts([street, ward, district, city, a.country]);
+  const formatted = parts.join(', ') || json?.display_name || '';
+  if (!formatted) return null;
+  return {
+    formatted, street, ward, district, city,
+    country: a.country || null, postcode: a.postcode || null,
+    source: 'OpenStreetMap Nominatim (địa chỉ ước lượng)',
+  };
+}
+
+function addressFromBigDataCloud(json) {
+  if (!json) return null;
+  const admin = Array.isArray(json.localityInfo?.administrative)
+    ? json.localityInfo.administrative.map(x => x?.name).filter(Boolean).reverse()
+    : [];
+  const parts = uniqueParts([
+    json.locality, json.city, json.principalSubdivision,
+    ...admin, json.countryName,
+  ]);
+  if (!parts.length) return null;
+  return {
+    formatted: parts.join(', '), street: null, ward: json.locality || null,
+    district: null, city: json.city || json.principalSubdivision || null,
+    country: json.countryName || null, postcode: json.postcode || null,
+    source: 'BigDataCloud (khu vực ước lượng, có thể không có tên đường)',
+  };
+}
+
+export async function reverseGeocode(lat, lon, timeoutMs = 12000) {
+  if (!navigator.onLine || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const deadline = Date.now() + timeoutMs;
+  const remaining = () => Math.max(0, deadline - Date.now());
+  const q = new URLSearchParams({ lat: String(lat), lon: String(lon), lang: 'vi', limit: '1' });
+
+  // 1) Photon usually provides street and house-number fields from OSM.
+  try {
+    const budget = Math.min(4500, remaining());
+    if (!budget) return null;
+    const data = await fetchJSON(`https://photon.komoot.io/reverse?${q}`, budget);
+    const result = addressFromPhoton(data);
+    if (result) return result;
+  } catch (error) { console.warn('Photon reverse geocoding failed:', error); }
+
+  // 2) Nominatim fallback. Respect its public one-request-per-second policy.
+  try {
+    const wait = Math.max(0, 1100 - (Date.now() - lastNominatimRequestAt));
+    if (wait && remaining() > wait) await new Promise(resolve => setTimeout(resolve, wait));
+    const budget = Math.min(4500, remaining());
+    if (!budget) return null;
+    lastNominatimRequestAt = Date.now();
     const params = new URLSearchParams({
       format: 'jsonv2', lat: String(lat), lon: String(lon), zoom: '18',
       addressdetails: '1', 'accept-language': 'vi',
     });
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, {
-      signal: ctrl.signal, headers: { Accept: 'application/json' }, cache: 'no-store',
+    const data = await fetchJSON(`https://nominatim.openstreetmap.org/reverse?${params}`, budget);
+    const result = addressFromNominatim(data);
+    if (result) return result;
+  } catch (error) { console.warn('Nominatim reverse geocoding failed:', error); }
+
+  // 3) Free browser-only fallback. It generally returns locality/city, not street.
+  try {
+    const budget = Math.min(4500, remaining());
+    if (!budget) return null;
+    const params = new URLSearchParams({
+      latitude: String(lat), longitude: String(lon), localityLanguage: 'vi',
     });
-    if (!r.ok) return null;
-    const j = await r.json();
-    const a = j.address || {};
-    const street = [a.house_number, a.road || a.pedestrian || a.residential || a.footway || a.path]
-      .filter(Boolean).join(' ');
-    const ward = a.quarter || a.neighbourhood || a.suburb || a.village || a.hamlet || a.city_block || null;
-    const district = a.city_district || a.district || a.county || a.municipality || null;
-    const city = a.city || a.town || a.state || null;
-    const parts = [...new Set([street, ward, district, city, a.country].filter(Boolean))];
-    const formatted = parts.join(', ') || j.display_name || '';
-    if (!formatted) return null;
-    return {
-      formatted, street: street || null, ward, district, city,
-      country: a.country || null,
-      postcode: a.postcode || null,
-      source: 'OpenStreetMap Nominatim (địa chỉ ước lượng)',
-    };
-  } catch { return null; } finally { clearTimeout(t); }
+    const data = await fetchJSON(`https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`, budget);
+    return addressFromBigDataCloud(data);
+  } catch (error) {
+    console.warn('BigDataCloud reverse geocoding failed:', error);
+    return null;
+  }
 }
 
 // ---------- Watermark ----------
